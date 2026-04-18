@@ -1,0 +1,39 @@
+import pandas as pd 
+import os
+from sqlalchemy import create_engine
+import time
+import logging
+
+logging.basicConfig(
+    filename="logs/ingestion_db.logs",
+    level=logging.DEBUG,
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    filemode="a"
+)
+engine = create_engine('sqlite:///my_inventory.db')
+
+''' this function ingest the dataframe into database table'''
+def ingest_db(df, table_name, engine):
+    df.to_sql(table_name, con=engine, if_exists='replace', index=False)
+
+def load_raw_data():
+    ''' this function will load the CSVs as dataframe and ingest into db''' 
+    start = time.time()
+    for file in os.listdir('Cohort 2.0/data'):
+        if file.endswith('.csv'):
+            df = pd.read_csv('Cohort 2.0/data/' + file)
+            logging.info(f'Ingesting {file} in db')
+            ingest_db(df, file[:-4], engine)
+            
+    end = time.time()
+    total_time = (end - start) / 60
+
+    logging.info('----------------Ingestion Complete--------------')
+    logging.info(f'Total Time Taken: {total_time} minutes')
+
+if __name__ == '__main__':
+    load_raw_data()
+
+    
+    
+  
